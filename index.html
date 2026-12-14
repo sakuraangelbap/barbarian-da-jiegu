@@ -569,6 +569,7 @@ const ASSETS = {
   heroSprite: "assets/da_jiegu_sprite.webp",
   heroPortrait: "assets/da_jiegu_portrait.webp",
   bgm: "assets/bgm_v2.mp3",
+  bgmTracks: ["assets/bgm_v2.mp3", "assets/bgm_2.mp3"],
   enemies: {
     orc: "assets/enemy_orc.webp",
     archer: "assets/enemy_archer.webp",
@@ -600,9 +601,12 @@ const BGM = {
   el: null,
   enabled: true,
   started: false,
+  trackIdx: 0,
   init() {
     this.el = document.getElementById('bgmAudio');
-    this.el.src = ASSETS.bgm;
+    // 隨機揀一首 BGM，同一頁內循環同一首；轉頁先再隨機
+    this.trackIdx = Math.floor(Math.random() * ASSETS.bgmTracks.length);
+    this.el.src = ASSETS.bgmTracks[this.trackIdx];
     this.el.loop = true;
     this.el.volume = 0.45;
     // Auto-start seamlessly on first pointer/key interaction (mobile browser policy)
@@ -620,6 +624,15 @@ const BGM = {
     if (pr && pr.then) {
       pr.then(() => { this.started = true; this.updateBtn(); }).catch(() => {});
     }
+  },
+  reroll() {
+    // 轉頁時重新隨機；抽返同一首就繼續播唔中斷，抽到另一首先換歌
+    if (!this.el) return;
+    const next = Math.floor(Math.random() * ASSETS.bgmTracks.length);
+    if (next === this.trackIdx) return;
+    this.trackIdx = next;
+    this.el.src = ASSETS.bgmTracks[next];
+    if (this.enabled && this.started) this.play();
   },
   toggle() {
     this.enabled = !this.enabled;
@@ -3154,6 +3167,7 @@ function rarityTag(r, setKey) {
 
 function switchTab(tab) {
   if (battle.active) return;
+  if (tab !== currentTab) BGM.reroll();
   currentTab = tab;
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   ['campaign', 'hero', 'shop', 'arts', 'pvp'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab));
