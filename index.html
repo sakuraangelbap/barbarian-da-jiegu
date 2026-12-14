@@ -547,6 +547,7 @@
       <div>
         <h3 id="resultTitle" class="font-title text-2xl font-bold text-amber-300">凱旋勝利！</h3>
         <p id="resultSubtitle" class="text-xs text-stone-300 mt-1"></p>
+        <p id="resultQuote" class="text-sm text-amber-200 font-semibold mt-2 leading-relaxed"></p>
       </div>
       <div id="resultRewards" class="grid grid-cols-2 gap-2 text-xs bg-stone-950/75 p-3 rounded-xl border border-stone-800"></div>
       <div id="resultLootBox" class="hidden bg-amber-950/30 border border-amber-600/60 rounded-xl p-3 text-xs text-left"></div>
@@ -1495,13 +1496,42 @@ const OBSIDIAN_ARTS = [
   { id: 'extra_reroll', name: '神器：命運重骰', icon: '🃏', desc: '每級永久增加 +1 次戰場抽卡重骰機會', baseCost: 4, maxLv: 4, currency: 'rubies' }
 ];
 
+/* 主角人設：喜愛攻擊不愛防禦、蠻力解決一切、攻擊就是最大防禦、
+   愛吃肉（鐵板扒／炸脾／紅燒雞翼）、人稱好好先生、愛看美女撩女有一手 */
 const DA_JIEGU_BARKS = [
-  '大捷古不看防禦力，大捷古只看斧頭大不大！',
-  'D20 檢定... 骰出 20！大成功劈爛他們！',
-  '血林、荒塚、雪峰、深淵？大捷古一路砍到底！',
-  '沒有護甲？太好了，這正是野蠻人「無甲狂怒」的開始！',
-  '這首戰歌夠燃！聽著音樂把七巨頭通通送下去！',
-  '幽靈戰狼、先祖飛斧、隕石雨——全部給大捷古開起來！'
+  '防禦？唔識！大捷古只識強行突破，一斧劈開條路！',
+  '能用蠻力解決嘅事，千祈唔好用腦——用腦諗完，可能連架都唔使打，幾悶！',
+  '完全攻擊就係最大嘅防禦！贏咗，仲使乜防禦呀？',
+  '打完呢場，我要食肉肉肉肉！鐵板扒、炸脾、紅燒雞翼，全部嚟一份！',
+  '大家都叫我好好先生——不過企喺我斧頭前面嗰啲除外。',
+  '喂，嗰邊有美女望緊我……咳咳，先打完呢場，陣間再去打招呼。',
+  '盾牌？嗰啲係俾唔敢衝嘅人用嘅。大捷古嘅盾，就係我把斧！',
+  '諗戰術？戰術就係衝過去，劈！再衝，再劈！',
+  '肚餓啦……邊度有鐵板扒香？我聞到啦，係嗰邊！',
+  '好好先生守則第一條：對朋友好，對敵人——劈到佢企唔起身。',
+  '美女一笑，我把斧都輕咗三斤。撩女，我有一手㗎。',
+  '唔好叫我冷靜，冷靜係留俾讀書人嘅，我負責熱血！',
+  '紅燒雞翼要入味，炸脾要脆皮，鐵板扒要七成熟——呢啲先值得用腦諗！',
+  '邊個話野蠻人唔溫柔？我對美女最溫柔，對怪物……另計。',
+  'D20 檢定... 骰出 20！大成功，強行突破！',
+  '血林、荒塚、雪峰、深淵？大捷古一路砍到底，砍完去食肉！'
+];
+const DA_JIEGU_VICTORY_LINES = [
+  '贏啦！睇到未？完全攻擊就係最大嘅防禦，贏咗就唔使防禦啦！',
+  '強行突破成功！邊個話要諗戰術？蠻力就係我嘅戰術！',
+  '打完收工！而家最重要嘅事：食肉！鐵板扒、炸脾、紅燒雞翼，上枱！',
+  '好好先生又贏一場。唔好意思啦各位，我都唔想咁勁㗎。',
+  '呢場打得過癮！不過肚餓啦，邊度有紅燒雞翼？',
+  '防禦？由頭到尾我都冇諗過。衝、劈、贏，就係咁簡單！',
+  '贏咗贏咗！有冇美女睇到我啱啱嗰斧？嗰下型唔型？',
+  '用腦諗可能避得開呢場架，但避開咗，邊有得咁爽？',
+  '又一關！我把斧仲未劈夠，下一關快啲嚟！……等等，食埋隻炸脾先。',
+  '好好先生守則：贏咗要笑，輸咗——唔存在嘅。'
+];
+const DA_JIEGU_DEFEAT_LINES = [
+  '唔緊要，好好先生跌低咗會自己企返起身。再嚟！',
+  '今次係我衝得唔夠狠。下次攻擊再完全啲，實贏！',
+  '肚餓影響發揮啫……食完隻炸脾，我返嚟劈過！'
 ];
 
 const SAVE_KEY = 'da_jiegu_obsidian_rpg_v1';
@@ -2567,6 +2597,9 @@ function finishBattle(victory) {
   document.getElementById('resultSubtitle').textContent = victory
     ? `野蠻人大捷古征服「${battle.stage.name}」，商會貨架已刷新！`
     : `大捷古在「${battle.stage.name}」英勇奮戰，已帶回所有經驗與金幣！`;
+  const quotePool = victory ? DA_JIEGU_VICTORY_LINES : DA_JIEGU_DEFEAT_LINES;
+  document.getElementById('resultQuote').textContent =
+    '💬「' + quotePool[Math.floor(Math.random() * quotePool.length)] + '」';
   document.getElementById('resultRewards').innerHTML = `
     <div class="bg-stone-900 rounded-lg p-2"><div class="text-stone-400">獲得金幣</div><div class="text-amber-300 font-bold text-base">🪙 +${totalGold}</div></div>
     <div class="bg-stone-900 rounded-lg p-2"><div class="text-stone-400">怒氣轉經驗</div><div class="text-emerald-300 font-bold text-base">✨ +${totalXp} XP</div></div>
@@ -3543,6 +3576,15 @@ function initApp() {
   };
 
   setupInteractiveLive2D('campLive2DWrap', campRig, 'campSpeechBubble');
+  const campSpeak = () => {
+    if (currentTab !== 'campaign' || battle.active) return;
+    const bubble = document.getElementById('campSpeechBubble');
+    bubble.textContent = '💬 ' + DA_JIEGU_BARKS[Math.floor(Math.random() * DA_JIEGU_BARKS.length)];
+    bubble.classList.remove('hidden'); clearTimeout(bubble._t);
+    bubble._t = setTimeout(() => bubble.classList.add('hidden'), 4200);
+  };
+  setTimeout(campSpeak, 1200);
+  setInterval(campSpeak, 9500);
   setupInteractiveLive2D('studioLive2DWrap', studioRig, 'studioSpeechBubble');
   document.getElementById('toggleWireframe').onchange = e => { studioRig.showWireframe = e.target.checked; };
   document.getElementById('btnStudioRunToggle').onclick = () => { studioRig.mode = studioRig.mode === 'run' ? 'idle' : 'run'; };
