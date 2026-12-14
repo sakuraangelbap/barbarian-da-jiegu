@@ -537,14 +537,24 @@
     <div class="obsidian-panel rounded-2xl max-w-3xl w-full p-4 sm:p-5 border-amber-600/70 space-y-4 max-h-[94vh] overflow-y-auto">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-800 pb-3">
         <div>
-          <div class="text-xs text-amber-400 font-bold">🔥 怒氣沸騰・選擇連攜技能卡</div>
+          <div id="draftModalSub" class="text-xs text-amber-400 font-bold">🔥 怒氣沸騰・選擇連攜技能卡</div>
           <h3 id="draftModalTitle" class="font-title text-lg sm:text-xl font-bold text-amber-100">選擇一張技能卡</h3>
         </div>
-        <button id="btnRerollCards" class="btn-iron px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
-          🎲 重骰 (<span id="rerollCountSpan">1</span>)
-        </button>
+        <div class="flex items-center gap-2">
+          <button id="btnRerollCards" class="btn-iron px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5">
+            🎲 重骰 (<span id="rerollCountSpan">1</span>)
+          </button>
+          <button id="btnCloseDraftModal" onclick="closeSkillDraftModal()" class="btn-iron px-3 py-1.5 rounded-lg text-xs font-bold text-amber-200 border-amber-600/70">
+            🚪 離開
+          </button>
+        </div>
       </div>
       <div id="draftCardsContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      <div id="draftEmptyFooter" class="hidden pt-1 border-t border-stone-800 flex justify-center">
+        <button onclick="closeSkillDraftModal()" class="btn-iron px-5 py-2 rounded-lg text-xs font-bold text-amber-200 border-amber-500/70">
+          🚪 略過強化・直接離開繼續戰鬥
+        </button>
+      </div>
     </div>
   </div>
 
@@ -2493,13 +2503,94 @@ function pick3RandomCards() {
   return chosen;
 }
 
+function closeSkillDraftModal() {
+  document.getElementById('modalSkillDraft').classList.add('hidden');
+  battle.paused = false;
+  renderRunSkillsBar(); renderBattleHUD();
+  if (draftOnDone) { const fn = draftOnDone; draftOnDone = null; fn(); }
+}
+window.closeSkillDraftModal = closeSkillDraftModal;
+
 function renderDraftOptions() {
   const cards = pick3RandomCards();
   const box = document.getElementById('draftCardsContainer');
+  const subEl = document.getElementById('draftModalSub');
+  const emptyFooter = document.getElementById('draftEmptyFooter');
   document.getElementById('rerollCountSpan').textContent = battle.rerollsLeft;
-  document.getElementById('btnRerollCards').disabled = battle.rerollsLeft <= 0;
-  document.getElementById('draftModalTitle').textContent = `怒氣 Lv.${battle.runLevel} — 選擇一張技能卡`;
   box.innerHTML = '';
+
+  if (cards.length === 0) {
+    // All 56 skill cards collected (e.g. deep Endless Tower) — never softlock!
+    document.getElementById('btnRerollCards').disabled = true;
+    if (subEl) subEl.textContent = `👑 全 ${SKILL_CARDS.length} 張技能卡已集滿・無盡突破強化`;
+    document.getElementById('draftModalTitle').textContent = `怒氣 Lv.${battle.runLevel} — 選擇無盡強化或直接離開`;
+    if (emptyFooter) emptyFooter.classList.remove('hidden');
+
+    const bonusGold = Math.max(250, Math.round(battle.runGold * 0.15));
+    const endlessBoosts = [
+      {
+        icon: '🪓', tag: '無盡輸出', name: '無盡狂怒斬',
+        desc: '本場攻擊上下限永久 +12%，並隨機補充 1 瓶藥水！',
+        apply: () => {
+          battle.stats.minDmg = Math.max(battle.stats.minDmg + 2, Math.round(battle.stats.minDmg * 1.12));
+          battle.stats.maxDmg = Math.max(battle.stats.maxDmg + 3, Math.round(battle.stats.maxDmg * 1.12));
+          refillRandomPotion();
+          SFX.play('rage');
+          addPopup(battle.heroX, 120, '無盡攻擊 +12%!', '#fbbf24', 16, '🪓');
+        }
+      },
+      {
+        icon: '🛡️', tag: '無盡生存', name: '不屈黑曜身',
+        desc: '本場最大生命與最大護甲各 +15%，並立即回滿生命與護甲！',
+        apply: () => {
+          battle.maxHp = Math.round(battle.maxHp * 1.15);
+          battle.maxArmor = Math.round(battle.maxArmor * 1.15);
+          battle.hp = battle.maxHp; battle.armor = battle.maxArmor;
+          SFX.play('potion');
+          addPopup(battle.heroX, 120, '血甲 +15% 回滿!', '#38bdf8', 16, '🛡️');
+        }
+      },
+      {
+        icon: '🪙', tag: '無盡尋寶', name: '暴富掠奪欲',
+        desc: `立即獲得本場額外 +${bonusGold.toLocaleString()} 金幣與 +10 🔮 黑曜寶珠！`,
+        apply: () => {
+          battle.runGold += bonusGold; battle.runOrbs += 10;
+          SFX.play('coin');
+          addPopup(battle.heroX, 120, `+${bonusGold}🪙 +10🔮`, '#fde047', 16, '🪙');
+        }
+      }
+    ];
+    endlessBoosts.forEach(b => {
+      const btn = document.createElement('button');
+      btn.className = 'obsidian-card rarity-epic rounded-xl p-4 text-left flex flex-col justify-between gap-3 cursor-pointer';
+      btn.innerHTML = `
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-amber-300">無盡突破 MAX</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-900 border border-stone-700 text-stone-300">${b.tag}</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-11 h-11 rounded-lg bg-stone-900 border border-amber-600/60 flex items-center justify-center text-2xl shrink-0">${b.icon}</div>
+            <div>
+              <div class="font-bold text-sm text-amber-100">${b.name}</div>
+              <div class="text-[11px] text-emerald-300">可重複疊加強化</div>
+            </div>
+          </div>
+          <p class="text-xs text-stone-200 leading-relaxed">${b.desc}</p>
+        </div>
+        <div class="text-center text-xs font-bold py-1.5 rounded-lg bg-stone-900/90 border border-amber-600/70 text-amber-300">領取無盡強化</div>
+      `;
+      btn.onclick = () => { b.apply(); closeSkillDraftModal(); };
+      box.appendChild(btn);
+    });
+    return;
+  }
+
+  document.getElementById('btnRerollCards').disabled = battle.rerollsLeft <= 0;
+  if (subEl) subEl.textContent = '🔥 怒氣沸騰・選擇連攜技能卡';
+  document.getElementById('draftModalTitle').textContent = `怒氣 Lv.${battle.runLevel} — 選擇一張技能卡`;
+  if (emptyFooter) emptyFooter.classList.add('hidden');
+
   cards.forEach(c => {
     const rLabel = c.rarity === 'epic' ? '史詩 EPIC' : c.rarity === 'rare' ? '稀有 RARE' : '普通 COMMON';
     const rColor = c.rarity === 'epic' ? 'text-amber-300' : c.rarity === 'rare' ? 'text-sky-300' : 'text-stone-300';
@@ -2538,10 +2629,7 @@ function selectSkillCard(card) {
     battle.maxHp = Math.round(battle.maxHp * 1.75); battle.maxArmor = Math.round(battle.maxArmor * 1.75);
     battle.hp = battle.maxHp; battle.armor = battle.maxArmor; SFX.play('potion');
   }
-  document.getElementById('modalSkillDraft').classList.add('hidden');
-  battle.paused = false;
-  renderRunSkillsBar(); renderBattleHUD();
-  if (draftOnDone) { const fn = draftOnDone; draftOnDone = null; fn(); }
+  closeSkillDraftModal();
 }
 
 function refillRandomPotion() {
