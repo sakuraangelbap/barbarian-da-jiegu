@@ -196,7 +196,7 @@
   <nav id="mainNav" class="obsidian-panel border-t-0 border-x-0 sticky top-[57px] z-20">
     <div class="max-w-5xl mx-auto flex overflow-x-auto whitespace-nowrap text-xs sm:text-sm font-semibold">
       <button class="tab-btn active flex-1 py-2.5 px-3 flex items-center justify-center gap-1.5" data-tab="campaign">
-        <span>⚔️</span><span>冒險征途 (5幕15關)</span>
+        <span>⚔️</span><span>冒險征途 (8幕24關)</span>
       </button>
       <button class="tab-btn flex-1 py-2.5 px-3 flex items-center justify-center gap-1.5" data-tab="hero">
         <span>🪓</span><span>大捷古裝備 &amp; Live2D</span>
@@ -235,7 +235,7 @@
 
         <div class="md:col-span-7 space-y-3">
           <div>
-            <div class="text-xs text-amber-400 font-semibold tracking-wide">D&amp;D 黑曜遠征・五大幕 15 關史詩征途</div>
+            <div class="text-xs text-amber-400 font-semibold tracking-wide">D&amp;D 黑曜遠征・八大幕 24 關史詩征途</div>
             <h2 class="font-title text-xl sm:text-2xl font-bold text-amber-100 mt-0.5">野蠻人大捷古</h2>
             <p class="text-xs sm:text-sm text-stone-300 mt-1 leading-relaxed">
               從血林岩谷、骷髏荒塚、烈焰赤峽一路殺進冰霜雪峰與血蝕深淵！每道關卡皆搭配<span class="text-amber-300 font-semibold">手繪場景與 3 階段進度動態畫面</span>（外圍 → 深入 → 頭目領地），並收錄 <span class="text-sky-300 font-semibold">56 張連攜技能卡</span>（流血、劇毒、連鎖閃電、冰封、隕石雨、幽靈戰狼、先祖飛斧陣）與專屬背景音樂循環播放！
@@ -1419,7 +1419,7 @@ const SKILL_CARDS = [
 ];
 
 /* ============================================================================
- * 5 EPIC D&D ACTS (15 STAGES WITH PROGRESSIVE 3-ZONE VISUAL SCENERY!)
+ * 8 EPIC D&D ACTS (24 STAGES WITH PROGRESSIVE 3-ZONE VISUAL SCENERY!)
  * ============================================================================ */
 const CAMPAIGN_ACTS = [
   {
@@ -1470,6 +1470,36 @@ const CAMPAIGN_ACTS = [
       { id: '5-1', name: '5-1 裂隙長廊', mood: 0, recLv: 28, diff: 12.5, nodes: ['pack','fountain','pack','campfire','pack','anvil','boss'], boss: { name: '虛空獵魂魔將', sprite: 'abyss', icon: '😈', quote: '踏入日蝕聖殿者，靈魂永歸深淵！' }, rewardGold: 4200, rewardOrbs: 130, rewardRubies: 7 },
       { id: '5-2', name: '5-2 混沌審判庭', mood: 1, recLv: 32, diff: 15.0, nodes: ['pack','chest','pack','campfire','pack','fountain','pack','boss'], boss: { name: '深淵大審判官', sprite: 'abyss', icon: '🔥', quote: '你的每一道傷痕都是深淵的讚歌！' }, rewardGold: 5300, rewardOrbs: 150, rewardRubies: 8 },
       { id: '5-3', name: '5-3 七巨頭深淵核心', mood: 2, recLv: 36, diff: 18.5, nodes: ['pack','anvil','pack','campfire','pack','fountain','chest','boss'], boss: { name: '混沌龍魔・七巨頭首席', sprite: 'abyss', icon: '🐉', quote: '野蠻人大捷古，來進行最終的命運決戰吧！' }, rewardGold: 7500, rewardOrbs: 200, rewardRubies: 12 }
+    ]
+  },
+  {
+    act: 6, bgKey: 'act3', weather: 'embers', title: '第六幕：熔火龍巢深處',
+    desc: '七巨頭首席敗退後，龍巢地底的熔火心臟仍在跳動，真正的龍王正在甦醒！',
+    zones: ['龍巢裂口', '熔火孵化場', '龍王心臟'],
+    stages: [
+      { id: '6-1', name: '6-1 龍巢裂口', mood: 0, recLv: 40, diff: 22, nodes: ['pack','fountain','pack','campfire','pack','boss'], boss: { name: '熔鱗守衛長', sprite: 'boss', icon: '🐲', quote: '龍王沉睡之地，凡人止步！' }, rewardGold: 9900, rewardOrbs: 240, rewardRubies: 8 },
+      { id: '6-2', name: '6-2 熔火孵化場', mood: 1, recLv: 44, diff: 25, nodes: ['pack','chest','pack','campfire','pack','anvil','boss'], boss: { name: '孵化場母龍', sprite: 'abyss', icon: '🔥', quote: '誰敢碰我的龍蛋，我就燒了他！' }, rewardGold: 11250, rewardOrbs: 275, rewardRubies: 9 },
+      { id: '6-3', name: '6-3 龍王心臟', mood: 2, recLv: 48, diff: 29, nodes: ['pack','anvil','pack','campfire','chest','pack','boss'], boss: { name: '熔火龍王・巴哈姆特', sprite: 'abyss', icon: '👑', quote: '野蠻人，你的斧頭……正合我胃口！' }, rewardGold: 13050, rewardOrbs: 320, rewardRubies: 12 }
+    ]
+  },
+  {
+    act: 7, bgKey: 'act4', weather: 'snow', title: '第七幕：永夜冰原王庭',
+    desc: '龍王之血灑落冰原，永夜降臨北方——被放逐的冰原女王向全境宣戰！',
+    zones: ['永夜雪原', '冰封王庭外牆', '女王冰座'],
+    stages: [
+      { id: '7-1', name: '7-1 永夜雪原', mood: 0, recLv: 52, diff: 32, nodes: ['pack','fountain','pack','campfire','pack','boss'], boss: { name: '永夜巡獵者', sprite: 'frost', icon: '🌙', quote: '黑夜裡，你的熱血最顯眼。' }, rewardGold: 14400, rewardOrbs: 350, rewardRubies: 10 },
+      { id: '7-2', name: '7-2 冰封王庭', mood: 1, recLv: 56, diff: 37, nodes: ['pack','anvil','pack','campfire','chest','pack','boss'], boss: { name: '冰庭禁衛統帥', sprite: 'frost', icon: '🛡️', quote: '女王的王庭，不容蠻力踐踏！' }, rewardGold: 16650, rewardOrbs: 405, rewardRubies: 11 },
+      { id: '7-3', name: '7-3 女王冰座', mood: 2, recLv: 60, diff: 41, nodes: ['pack','anvil','pack','campfire','pack','fountain','boss'], boss: { name: '冰原女王・艾莎羅', sprite: 'frost', icon: '👸', quote: '好好先生？呵，過來讓我看看你有多好。' }, rewardGold: 18450, rewardOrbs: 450, rewardRubies: 14 }
+    ]
+  },
+  {
+    act: 8, bgKey: 'act5', weather: 'void', title: '第八幕：血蝕神座・真七巨頭',
+    desc: '冰與火之血開啟神座之門，七巨頭的真身——血蝕之神，正在門後等候大捷古！',
+    zones: ['神座階梯', '血蝕迴廊', '血蝕神座'],
+    stages: [
+      { id: '8-1', name: '8-1 神座階梯', mood: 0, recLv: 65, diff: 46, nodes: ['pack','fountain','pack','campfire','pack','anvil','boss'], boss: { name: '神座守門巨像', sprite: 'abyss', icon: '🗿', quote: '登神者，必先獻上血肉。' }, rewardGold: 20700, rewardOrbs: 505, rewardRubies: 12 },
+      { id: '8-2', name: '8-2 血蝕迴廊', mood: 1, recLv: 70, diff: 51, nodes: ['pack','chest','pack','campfire','pack','anvil','boss'], boss: { name: '血蝕大祭司', sprite: 'abyss', icon: '🩸', quote: '你的怒氣，正是神最愛的祭品！' }, rewardGold: 22950, rewardOrbs: 560, rewardRubies: 14 },
+      { id: '8-3', name: '8-3 血蝕神座', mood: 2, recLv: 76, diff: 59, nodes: ['pack','anvil','pack','campfire','chest','pack','fountain','boss'], boss: { name: '血蝕之神・真七巨頭', sprite: 'abyss', icon: '👁️', quote: '大捷古……來，成為我新的化身吧！' }, rewardGold: 26550, rewardOrbs: 650, rewardRubies: 20 }
     ]
   }
 ];
