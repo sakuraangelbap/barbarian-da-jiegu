@@ -1553,8 +1553,9 @@ function refreshShop(free = true) {
 const battle = {
   active: false, paused: false, speed: 1,
   stage: null, isEndless: false, isPvP: false, pvpOpponent: null,
-  nodeIndex: 0, nodes: [], scrollX: 0, heroX: 150,
+  nodeIndex: 0, nodes: [], scrollX: 0, heroX: 150, canvasW: 720,
   stateMode: 'run',
+  pendingAdvance: 0,
 
   hp: 100, maxHp: 100, armor: 40, maxArmor: 40,
   rage: 0, rageNext: 32, runLevel: 1,
@@ -1679,7 +1680,13 @@ function getEffectiveBattleStats() {
 function spawnCurrentNode() {
   const nodeType = battle.nodes[battle.nodeIndex];
   const diff = battle.stage.diff * (battle.isEndless ? (1 + battle.nodeIndex * 0.16) : 1);
-  const startX = 680;
+  const canvas = document.getElementById('battleCanvas');
+  const cw = Math.max(360, Math.round((canvas && canvas.getBoundingClientRect().width) || battle.canvasW || 720));
+  battle.canvasW = cw;
+  battle.heroX = Math.min(150, Math.max(82, Math.round(cw * 0.24)));
+  const spacing = Math.min(86, Math.max(66, Math.round(cw * 0.16)));
+  const startX = Math.min(680, cw + 55);
+  battle.pendingAdvance = 0;
   battle.enemies = [];
   battle.decorations = [];
 
@@ -1694,7 +1701,7 @@ function spawnCurrentNode() {
       const armor = Math.round((isRanged ? 4 : 10) * diff);
       battle.enemies.push({
         id: 'e_' + Math.random(), name, spriteKey, isRanged, isBoss: false,
-        x: startX + i * 90, hp, maxHp: hp, armor, maxArmor: armor,
+        x: startX + i * spacing, hp, maxHp: hp, armor, maxArmor: armor,
         minDmg: Math.round((isRanged ? 4 : 5) * diff), maxDmg: Math.round((isRanged ? 7 : 9) * diff),
         atkCd: isRanged ? (1.1 + i * 0.35) : 0.75, atkInterval: isRanged ? 1.85 : 1.15,
         attackAnim: 0, firstHitTaken: false, firstShotFired: false,
@@ -1709,7 +1716,7 @@ function spawnCurrentNode() {
     const bossHp = isPvP ? battle.pvpOpponent.hp : Math.round(110 * diff);
     battle.enemies.push({
       id: 'boss', name: b.name, spriteKey: 'boss', isRanged: false, isBoss: true, quote: b.quote,
-      x: startX + 30, hp: bossHp, maxHp: bossHp, armor: Math.round(22 * diff), maxArmor: Math.round(22 * diff),
+      x: startX + 20, hp: bossHp, maxHp: bossHp, armor: Math.round(22 * diff), maxArmor: Math.round(22 * diff),
       minDmg: isPvP ? battle.pvpOpponent.minDmg : Math.round(9 * diff),
       maxDmg: isPvP ? battle.pvpOpponent.maxDmg : Math.round(14 * diff),
       atkCd: 0.9, atkInterval: 1.2, attackAnim: 0,
@@ -1723,7 +1730,7 @@ function spawnCurrentNode() {
         const mhp = Math.round(25 * diff);
         battle.enemies.push({
           id: 'bm_' + i, name: isRanged ? '頭目弓衛' : '骸骨親衛', spriteKey: isRanged ? 'archer' : 'skeleton',
-          isRanged, isBoss: false, x: startX + 30 + i * 95,
+          isRanged, isBoss: false, x: startX + 20 + i * spacing,
           hp: mhp, maxHp: mhp, armor: Math.round(8 * diff), maxArmor: Math.round(8 * diff),
           minDmg: Math.round(5 * diff), maxDmg: Math.round(8 * diff),
           atkCd: 1.2 + i * 0.3, atkInterval: 1.5, attackAnim: 0,
@@ -1742,6 +1749,7 @@ function spawnCurrentNode() {
 }
 
 function advanceToNextNode() {
+  battle.pendingAdvance = 0;
   battle.nodeIndex++;
   if (battle.isEndless && battle.nodeIndex >= battle.nodes.length) {
     battle.nodes.push('campfire', 'pack', 'fountain', 'pack', 'boss');
@@ -1768,14 +1776,14 @@ function triggerRoadEvent(dec) {
       spawnVFX('warcry_ring', { x: battle.heroX, y: 215, color: '#4ade80', radius: 100, dur: 0.5 });
       addPopup(battle.heroX, 130, `+${heal} HP`, '#4ade80', 16, '⛲');
     }
-    setTimeout(() => { if (battle.active && !battle.paused) advanceToNextNode(); }, 750);
+    battle.pendingAdvance = 0.65;
   } else if (dec.type === 'anvil') {
     SFX.play('deflect');
     const rep = Math.round(battle.maxArmor * 0.75);
     battle.armor = Math.min(battle.maxArmor, battle.armor + rep);
     spawnVFX('warcry_ring', { x: battle.heroX, y: 215, color: '#38bdf8', radius: 100, dur: 0.5 });
     addPopup(battle.heroX, 130, `護甲 +${rep}`, '#38bdf8', 16, '🔨');
-    setTimeout(() => { if (battle.active && !battle.paused) advanceToNextNode(); }, 750);
+    battle.pendingAdvance = 0.65;
   } else if (dec.type === 'chest') {
     SFX.play('coin');
     const g = Math.round((38 + Math.random() * 35) * battle.stage.diff);
@@ -1783,7 +1791,7 @@ function triggerRoadEvent(dec) {
     battle.runGold += g; battle.runOrbs += o;
     spawnParticles(dec.x, 225, '#fbbf24', 20);
     addPopup(battle.heroX, 130, `+${g}🪙 +${o}🔮`, '#fbbf24', 16, '🎁');
-    setTimeout(() => { if (battle.active && !battle.paused) advanceToNextNode(); }, 800);
+    battle.pendingAdvance = 0.70;
   }
   renderBattleHUD();
 }
@@ -2098,9 +2106,9 @@ function onEnemyKilled(enemy) {
 
   gainRage(enemy.rageVal * (1 + battle.stats.xpBonus / 100));
 
-  if (battle.enemies.length === 0 && !battle.paused) {
+  if (battle.enemies.length === 0) {
     document.getElementById('bossBanner').classList.add('hidden');
-    advanceToNextNode();
+    if (battle.pendingAdvance <= 0) battle.pendingAdvance = 0.25;
   }
 }
 
@@ -2380,13 +2388,34 @@ function stepBattle(dt) {
   const targetRage = Math.min(1, 0.2 + (battle.rageShoutTimer > 0 ? 0.8 : 0) + (battle.furyPotionTimer > 0 ? 0.5 : 0) + (battle.armor <= 0 ? 0.35 : 0) + (battle.hp / battle.maxHp < 0.35 ? 0.35 : 0));
   battle.rig.paramRage += (targetRage - battle.rig.paramRage) * Math.min(1, dt * 5);
 
+  // Pause-safe encounter transition countdown (guarantees advancing after Rage Fountain or last-kill level-up!)
+  if (battle.pendingAdvance > 0) {
+    battle.pendingAdvance -= dt;
+    battle.rig.update(dt);
+    if (battle.pendingAdvance <= 0) {
+      advanceToNextNode();
+      return;
+    }
+    renderBattleHUD();
+    return;
+  }
+
   const frontEnemy = battle.enemies[0];
   const dec = battle.decorations[0];
+
+  // Fail-safe: never allow endless running with no active enemy or untriggered road event
+  if (!frontEnemy && (!dec || dec.triggered)) {
+    advanceToNextNode();
+    return;
+  }
 
   // Animate falling corpses
   for (const c of battle.corpses) {
     if (c.fallT < 1) c.fallT = Math.min(1, c.fallT + sdt * 4.5);
   }
+
+  const spacing = Math.min(86, Math.max(66, Math.round((battle.canvasW || 720) * 0.16)));
+  const clashDist = Math.min(104, Math.max(82, Math.round((battle.canvasW || 720) * 0.21)));
 
   if (battle.stateMode === 'run') {
     const runSpeed = 205 * sdt;
@@ -2397,10 +2426,10 @@ function stepBattle(dt) {
 
     if (dec && !dec.triggered) {
       dec.x -= runSpeed;
-      if (dec.x <= battle.heroX + 86) triggerRoadEvent(dec);
+      if (dec.x <= battle.heroX + 82) triggerRoadEvent(dec);
     } else if (frontEnemy) {
       battle.enemies.forEach(e => e.x -= runSpeed);
-      if (frontEnemy.x <= battle.heroX + 104) {
+      if (frontEnemy.x <= battle.heroX + clashDist) {
         battle.stateMode = 'fight';
         battle.rig.mode = 'idle';
         if (frontEnemy.isBoss) addPopup(frontEnemy.x, 96, `「${frontEnemy.quote}」`, '#fca5a5', 13);
@@ -2411,7 +2440,7 @@ function stepBattle(dt) {
     if (frontEnemy) {
       battle.rig.setLookTarget(0.65, -0.05);
       for (let i = 0; i < battle.enemies.length; i++) {
-        const desired = battle.heroX + 104 + i * 86;
+        const desired = battle.heroX + clashDist + i * spacing;
         if (battle.enemies[i].x > desired) battle.enemies[i].x = Math.max(desired, battle.enemies[i].x - 220 * sdt);
       }
 
@@ -2661,7 +2690,9 @@ function renderBattleCanvas(dt) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const rect = canvas.getBoundingClientRect();
   if (rect.width === 0) return;
-  const W = Math.max(420, Math.round(rect.width)), H = 320;
+  const W = Math.max(320, Math.round(rect.width)), H = 320;
+  battle.canvasW = W;
+  battle.heroX = Math.min(150, Math.max(76, Math.round(W * 0.24)));
   if (canvas.width !== W * dpr || canvas.height !== H * dpr) {
     canvas.width = W * dpr; canvas.height = H * dpr;
   }
