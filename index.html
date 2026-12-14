@@ -284,7 +284,7 @@
         <div class="lg:col-span-8 flex flex-col justify-between gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="text-xs text-stone-300">
-              <span class="font-bold text-amber-300">Live2D 裝備預覽</span> — 滑鼠／觸控追蹤視線，點擊觸發動作
+              <span class="font-bold text-amber-300">Live2D 裝備預覽</span> — 換上不同裝備，外觀即時逐件改變；滑鼠／觸控追蹤視線，點擊觸發動作
             </div>
             <div class="flex items-center gap-2 text-xs">
               <label class="flex items-center gap-1 text-stone-300 cursor-pointer select-none">
@@ -703,6 +703,107 @@ const SFX = {
 /* ============================================================================
  * LIVE2D 2.5D TRIANGLE-MESH RIGGING ENGINE
  * ============================================================================ */
+/* GEAR_LAYER_START
+ * Layered paper-doll equipment for Da Jiegu.
+ * The original sprite stays untouched underneath (face / hair / pose identical);
+ * each equipped item draws its own painted patch layer (assets/gear/<theme>_<slot>.webp,
+ * cut from full-set artwork in the same pose) over the matching body part, deformed
+ * by the same Live2D mesh. Starter gear and empty slots draw nothing, so the
+ * original look is preserved until the player equips something else.
+ * Patch bboxes are in original sprite pixels (430x560).
+ */
+const GEAR_PATCHES = {
+  blood_boots: [9,391,305,167],
+  blood_cape: [44,110,256,304],
+  blood_capefront: [107,103,145,52],
+  blood_chest: [30,82,220,259],
+  blood_gloves: [40,150,243,138],
+  blood_helm: [96,0,166,119],
+  blood_legs: [55,303,242,134],
+  blood_weapon: [228,0,202,222],
+  delirium_boots: [9,391,305,167],
+  delirium_cape: [44,110,256,304],
+  delirium_capefront: [107,103,145,52],
+  delirium_chest: [30,82,220,259],
+  delirium_gloves: [40,150,243,138],
+  delirium_helm: [96,0,166,119],
+  delirium_legs: [55,303,242,134],
+  delirium_weapon: [228,0,202,222],
+  frost_boots: [9,391,305,167],
+  frost_cape: [44,110,256,304],
+  frost_capefront: [107,103,145,52],
+  frost_chest: [30,82,220,259],
+  frost_gloves: [40,150,243,138],
+  frost_helm: [96,0,166,119],
+  frost_legs: [55,303,242,134],
+  frost_weapon: [228,0,202,222],
+  leather_boots: [9,391,305,167],
+  leather_cape: [44,110,256,304],
+  leather_capefront: [107,103,145,52],
+  leather_chest: [30,82,220,259],
+  leather_gloves: [40,150,243,138],
+  leather_helm: [96,0,166,119],
+  leather_legs: [55,303,242,134],
+  leather_weapon: [228,0,202,222],
+  monocrat_boots: [9,391,305,167],
+  monocrat_cape: [44,110,256,304],
+  monocrat_capefront: [107,103,145,52],
+  monocrat_chest: [30,82,220,259],
+  monocrat_gloves: [40,150,243,138],
+  monocrat_helm: [96,0,166,119],
+  monocrat_legs: [55,303,242,134],
+  monocrat_weapon: [228,0,202,222],
+  obsidian_boots: [9,391,305,167],
+  obsidian_cape: [44,110,256,304],
+  obsidian_capefront: [107,103,145,52],
+  obsidian_chest: [30,82,220,259],
+  obsidian_gloves: [40,150,243,138],
+  obsidian_helm: [96,0,166,119],
+  obsidian_legs: [55,303,242,134],
+  obsidian_weapon: [228,0,202,222],
+  steel_boots: [9,391,305,167],
+  steel_cape: [44,110,256,304],
+  steel_capefront: [107,103,145,52],
+  steel_chest: [30,82,220,259],
+  steel_gloves: [40,150,243,138],
+  steel_helm: [96,0,166,119],
+  steel_legs: [55,303,242,134],
+  steel_weapon: [228,0,202,222]
+};
+const gearPatchCache = {};
+function gearPatchImg(theme, slot) {
+  const key = theme + '_' + slot;
+  if (!GEAR_PATCHES[key]) return null;
+  if (!gearPatchCache[key]) {
+    const im = new Image();
+    im.src = 'assets/gear/' + key + '.webp';
+    gearPatchCache[key] = im;
+  }
+  return gearPatchCache[key];
+}
+function gearTheme(item) {
+  if (!item) return 'leather';
+  if (item.setKey === 'stellar') return 'frost';
+  if (item.setKey === 'delirium') return 'delirium';
+  if (item.setKey === 'monocrat') return 'monocrat';
+  const n = item.name || '';
+  if (/冰霜|疾風|星辰|霜/.test(n)) return 'frost';
+  if (/幻夢/.test(n)) return 'delirium';
+  if (/霸主/.test(n)) return 'monocrat';
+  if (/黑曜|深淵|熔岩|炎魔|怒火|烈焰/.test(n)) return 'obsidian';
+  if (/血/.test(n)) return 'blood';
+  if (/狼|毛皮|荒原|部落|皮/.test(n)) return 'leather';
+  if (/精鍛|生鐵|鋼|鐵/.test(n)) return 'steel';
+  return item.rarity === 'epic' ? 'obsidian' : item.rarity === 'rare' ? 'steel' : item.rarity === 'set' ? 'monocrat' : 'leather';
+}
+function isStarterGear(item) { return !item || (typeof item.id === 'string' && item.id.indexOf('starter_') === 0); }
+const GEAR_AMULET_COLORS = {
+  leather: ['#e3c188', '#b91c1c'], steel: ['#eef2f7', '#f59e0b'], obsidian: ['#b79cff', '#fb7185'],
+  frost: ['#ecf9ff', '#38bdf8'], delirium: ['#a7f3d0', '#34d399'], monocrat: ['#fde68a', '#f59e0b'],
+  blood: ['#fca5a5', '#ef4444']
+};
+/* GEAR_LAYER_END */
+
 class Live2DBarbarianRig {
   constructor() {
     this.cols = 8; this.rows = 10; this.activeCells = null; this.time = 0;
@@ -850,6 +951,66 @@ class Live2DBarbarianRig {
     ctx.transform(a, b, c, d, e, f); ctx.drawImage(img, 0, 0); ctx.restore();
   }
 
+  drawGearPatch(ctx, pts, iw, ih, item, slot) {
+    if (isStarterGear(item)) return;
+    const theme = gearTheme(item);
+    const meta = GEAR_PATCHES[theme + '_' + slot];
+    const img = gearPatchImg(theme, slot);
+    if (!meta || !img || !img.complete || img.naturalWidth === 0) return;
+    const [bx, by, bw, bh] = meta;
+    const c0 = Math.max(0, Math.floor(bx / iw * this.cols)), c1 = Math.min(this.cols - 1, Math.floor((bx + bw) / iw * this.cols));
+    const r0 = Math.max(0, Math.floor(by / ih * this.rows)), r1 = Math.min(this.rows - 1, Math.floor((by + bh) / ih * this.rows));
+    const sx = img.naturalWidth / bw, sy = img.naturalHeight / bh;
+    for (let r = r0; r <= r1; r++) {
+      for (let c = c0; c <= c1; c++) {
+        const p00 = pts[r][c], p10 = pts[r][c + 1], p01 = pts[r + 1][c], p11 = pts[r + 1][c + 1];
+        const u0 = ((c / this.cols) * iw - bx) * sx, u1 = (((c + 1) / this.cols) * iw - bx) * sx;
+        const v0 = ((r / this.rows) * ih - by) * sy, v1 = (((r + 1) / this.rows) * ih - by) * sy;
+        this.drawTexturedTri(ctx, img, p00[0], p00[1], p10[0], p10[1], p11[0], p11[1], u0, v0, u1, v0, u1, v1);
+        this.drawTexturedTri(ctx, img, p00[0], p00[1], p11[0], p11[1], p01[0], p01[1], u0, v0, u1, v1, u0, v1);
+      }
+    }
+  }
+
+  drawGearAmulet(ctx, ox, oy, w, h, item) {
+    if (isStarterGear(item)) return;
+    const [trim, accent] = GEAR_AMULET_COLORS[gearTheme(item)] || GEAR_AMULET_COLORS.leather;
+    const P = (u, v) => this.deformPoint(u, v, ox, oy, w, h);
+    ctx.save();
+    ctx.strokeStyle = trim; ctx.lineWidth = Math.max(1, w * 0.007); ctx.lineCap = 'round';
+    ctx.beginPath();
+    [[0.368, 0.198], [0.395, 0.235], [0.416, 0.248], [0.438, 0.235], [0.468, 0.198]].forEach((pt, i) => {
+      const q = P(pt[0], pt[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
+    });
+    ctx.stroke();
+    const fancy = item.rarity === 'epic' || item.rarity === 'set';
+    if (fancy) {
+      const q = P(0.416, 0.27);
+      const g = ctx.createRadialGradient(q[0], q[1], 1, q[0], q[1], w * 0.055);
+      g.addColorStop(0, accent); g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(q[0], q[1], w * 0.055, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    if (/牙/.test(item.name || '')) {
+      ctx.beginPath();
+      [[0.406, 0.248], [0.427, 0.248], [0.423, 0.292], [0.416, 0.31], [0.41, 0.292]].forEach((pt, i) => {
+        const q = P(pt[0], pt[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
+      });
+      ctx.closePath(); ctx.fillStyle = '#f5ecd7'; ctx.fill();
+      ctx.strokeStyle = '#472812'; ctx.lineWidth = Math.max(1, w * 0.005); ctx.stroke();
+    } else {
+      const r = fancy ? 0.016 : 0.012;
+      ctx.beginPath();
+      [[0.416, 0.27 - r * 1.5], [0.416 + r, 0.27], [0.416, 0.27 + r * 1.5], [0.416 - r, 0.27]].forEach((pt, i) => {
+        const q = P(pt[0], pt[1]); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]);
+      });
+      ctx.closePath(); ctx.fillStyle = accent; ctx.fill();
+      ctx.strokeStyle = trim; ctx.lineWidth = Math.max(1, w * 0.005); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   render(ctx, centerX, footY, targetHeight) {
     if (!heroSpriteImg.complete || heroSpriteImg.naturalWidth === 0) return;
     this.precomputeActiveCells(heroSpriteImg);
@@ -873,12 +1034,15 @@ class Live2DBarbarianRig {
       ctx.restore();
     }
 
+    const equippedGear = (typeof state !== 'undefined' && state && state.equipped) ? state.equipped : {};
     const pts = [];
     for (let r = 0; r <= this.rows; r++) {
       const rowPts = [], v = r / this.rows;
       for (let c = 0; c <= this.cols; c++) rowPts.push(this.deformPoint(c / this.cols, v, ox, oy, w, h));
       pts.push(rowPts);
     }
+    // cape hangs behind the body; every other piece layers over the sprite
+    this.drawGearPatch(ctx, pts, iw, ih, equippedGear.cape, 'cape');
 
     if (this.dodgeTimer > 0 || this.doubleSlashTimer > 0) {
       ctx.save();
@@ -901,6 +1065,15 @@ class Live2DBarbarianRig {
       this.drawTexturedTri(ctx, heroSpriteImg, p00[0], p00[1], p11[0], p11[1], p01[0], p01[1], u0, v0, u1, v1, u0, v1);
     }
     ctx.restore();
+
+    this.drawGearPatch(ctx, pts, iw, ih, equippedGear.chest, 'chest');
+    this.drawGearPatch(ctx, pts, iw, ih, equippedGear.cape, 'capefront');
+    this.drawGearAmulet(ctx, ox, oy, w, h, equippedGear.amulet);
+    this.drawGearPatch(ctx, pts, iw, ih, equippedGear.gloves, 'gloves');
+    this.drawGearPatch(ctx, pts, iw, ih, equippedGear.legs, 'legs');
+    this.drawGearPatch(ctx, pts, iw, ih, equippedGear.boots, 'boots');
+    this.drawGearPatch(ctx, pts, iw, ih, equippedGear.helm, 'helm');
+    this.drawGearPatch(ctx, pts, iw, ih, equippedGear.weapon, 'weapon');
 
     if (this.paramEyeOpen < 0.85) {
       const closeAmt = 1 - this.paramEyeOpen;
@@ -3453,6 +3626,8 @@ function initApp() {
   });
 
   renderAllUI();
+  const hashTab = (location.hash || '').replace('#', '');
+  if (['campaign', 'hero', 'shop', 'arts', 'pvp'].includes(hashTab)) switchTab(hashTab);
 
   let lastTs = performance.now();
   function frame(ts) {
